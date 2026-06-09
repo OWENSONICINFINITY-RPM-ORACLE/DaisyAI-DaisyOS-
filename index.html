@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>DaisyOS – Ecosystem</title>
+  <!-- Google Identity Services (real sign-in) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <!-- Firebase Auth as backup -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0a0f1e;
+      color: #eef2ff;
+      padding-bottom: 80px;
+    }
+    :root { --neon: #00f5c0; --neon-glow: 0 0 10px #00f5c0; }
+    .container { max-width: 600px; margin: 0 auto; padding: 16px; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .header h2 { font-size: 1.8rem; letter-spacing: -0.5px; }
+    .badge {
+      background: rgba(0,245,192,0.1);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      border: 1px solid rgba(0,245,192,0.3);
+    }
+    .icon-btn {
+      background: none;
+      border: none;
+      font-size: 1.3rem;
+      cursor: pointer;
+      padding: 8px;
+      border-radius: 50%;
+      color: var(--neon);
+    }
+    .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(10,15,30,0.95);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(0,245,192,0.3);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0;
+      z-index: 100;
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 0.7rem;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .nav-item.active { color: var(--neon); }
+    .nav-icon { font-size: 1.5rem; }
+    .card {
+      background: rgba(15,23,42,0.6);
+      backdrop-filter: blur(8px);
+      border-radius: 24px;
+      padding: 16px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(0,245,192,0.2);
+    }
+    .profile-header {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--neon);
+    }
+    .profile-stats {
+      display: flex;
+      gap: 24px;
+      margin: 16px 0;
+      justify-content: center;
+    }
+    .stat { text-align: center; }
+    .stat-number { font-size: 1.5rem; font-weight: bold; color: var(--neon); }
+    .badge-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 12px 0;
+    }
+    .user-badge {
+      background: rgba(0,245,192,0.15);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.7rem;
+    }
+    .apps-grid { display: flex; flex-direction: column; gap: 12px; }
+    .app-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15,23,42,0.6);
+      border-radius: 20px;
+      padding: 12px;
+      border: 1px solid rgba(0,245,192,0.2);
+    }
+    .app-info h4 { font-size: 1rem; }
+    .app-info p { font-size: 0.7rem; opacity: 0.7; }
+    .rating { color: #ffd700; font-size: 0.8rem; }
+    .price { color: var(--neon); font-weight: bold; }
+    button {
+      background: rgba(0,245,192,0.2);
+      border: 1px solid var(--neon);
+      padding: 6px 12px;
+      border-radius: 20px;
+      color: var(--neon);
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .floating-ai {
+      position: fixed;
+      bottom: 90px;
+      right: 20px;
+      width: 56px;
+      height: 56px;
+      background: var(--neon);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 0 20px var(--neon);
+      z-index: 200;
+      font-size: 28px;
+      border: none;
+      color: #0a0f1e;
+    }
+    .ai-modal {
+      display: none;
+      position: fixed;
+      bottom: 160px;
+      right: 20px;
+      width: 340px;
+      background: #1e293b;
+      border-radius: 24px;
+      border: 2px solid var(--neon);
+      z-index: 201;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .ai-header {
+      background: #0f172a;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--neon);
+    }
+    .ai-messages {
+      height: 320px;
+      overflow-y: auto;
+      padding: 12px;
+      font-size: 0.85rem;
+    }
+    .ai-suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px;
+      border-top: 1px solid rgba(0,245,192,0.2);
+    }
+    .suggestion-chip {
+      background: rgba(0,245,192,0.15);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      cursor: pointer;
+    }
+    .ai-input-area {
+      display: flex;
+      padding: 8px;
+      gap: 8px;
+      border-top: 1px solid rgba(0,245,192,0.3);
+    }
+    .ai-input-area input {
+      flex: 1;
+      padding: 8px;
+      border-radius: 40px;
+      border: none;
+      background: #0f172a;
+      color: white;
+    }
+    .wallet-balances {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 12px;
+      gap: 12px;
+    }
+    .balance-item {
+      background: #0f172a;
+      padding: 8px;
+      border-radius: 16px;
+      text-align: center;
+      flex: 1;
+    }
+    .post {
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(0,245,192,0.1);
+    }
+    .post-header {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .post-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--neon);
+    }
+    .post-stats {
+      display: flex;
+      gap: 16px;
+      margin-top: 8px;
+      font-size: 0.7rem;
+      color: #94a3b8;
+    }
+    .countdown-fullscreen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #0a0f1e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      font-size: 8rem;
+      font-weight: bold;
+      color: var(--neon);
+      text-shadow: 0 0 30px var(--neon);
+      flex-direction: column;
+    }
+    .disclaimer {
+      background: rgba(255,70,70,0.1);
+      border-left: 4px solid #ff4444;
+      padding: 10px;
+      font-size: 0.7rem;
+      margin-top: 16px;
+      border-radius: 12px;
+    }
+    .nft-banner {
+      background: linear-gradient(135deg, #00f5c0, #0a8f6e);
+      color: #0a0f1e;
+      padding: 10px;
+      border-radius: 16px;
+      text-align: center;
+      margin: 12px 0;
+      font-weight: bold;
+      font-size: 0.8rem;
+    }
+    footer {
+      margin-top: 20px;
+      padding: 16px;
+      text-align: center;
+      font-size: 0.6rem;
+      border-top: 1px solid rgba(0,245,192,0.2);
+    }
+    @media (max-width: 640px) {
+      .ai-modal { width: 300px; right: 10px; bottom: 140px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h2>🌼 DAISY<span style="color:var(--neon)">OS</span></h2>
+    <div style="display: flex; gap: 8px; align-items: center;">
+      <span class="badge">🔗 Blockchain Ready</span>
+      <span class="badge">🤖 DaisyAI</span>
+      <span class="badge">🎮 NFT Marketplace</span>
+      <div id="userWidget"></div>
+      <button class="icon-btn" id="settingsBtn">⚙️</button>
+    </div>
+  </div>
+  <div id="screenContent"></div>
+  <footer>
+    <a href="https://owensonicinfinity.netlify.app" target="_blank" style="color:var(--neon);">OwenSonicInfinity.netlify.app</a> | 
+    <a href="https://owensonicinfinity.github.io" target="_blank" style="color:var(--neon);">OwenSonicInfinity.github.io</a><br>
+    Cleveland, Ohio 44089 | owensonicinfinity@gmail.com<br>
+    © 2026 Douglas Owens Jr. All rights reserved.
+  </footer>
+</div>
+
+<div class="nav-bar">
+  <button class="nav-item" data-nav="feed"><span class="nav-icon">📰</span><span>Feed</span></button>
+  <button class="nav-item" data-nav="apps"><span class="nav-icon">📱</span><span>Apps</span></button>
+  <button class="nav-item" data-nav="daisy"><span class="nav-icon">🤖</span><span>Daisy</span></button>
+  <button class="nav-item" data-nav="nft"><span class="nav-icon">🖼️</span><span>NFT</span></button>
+  <button class="nav-item" data-nav="profile"><span class="nav-icon">👤</span><span>Profile</span></button>
+</div>
+
+<button class="floating-ai" id="floatingAiBtn">🤖</button>
+<div id="aiModal" class="ai-modal">
+  <div class="ai-header">
+    <span>🤖 Daisy AI <span class="badge">Always online</span></span>
+    <button id="closeAiModal" style="background:none; border:none; color:var(--neon); font-size:1.2rem;">✕</button>
+  </div>
+  <div id="aiMessages" class="ai-messages">
+    <div>🎤 Hey! 😊 I'm Daisy, your AI assistant for the entire DaisyOS ecosystem. I can help you race, track speeds, manage your wallet, and navigate all Daisy apps. What would you like to do?</div>
+  </div>
+  <div class="ai-suggestions" id="aiSuggestions">
+    <span class="suggestion-chip" data-action="race">🏁 Start a Race</span>
+    <span class="suggestion-chip" data-action="speed">📊 Track Speed</span>
+    <span class="suggestion-chip" data-action="wallet">💰 My Wallet</span>
+    <span class="suggestion-chip" data-action="entertainment">🎮 Entertainment</span>
+    <span class="suggestion-chip" data-action="contract">📝 Write NFT Contract</span>
+    <span class="suggestion-chip" data-action="help">❓ What Can You Do?</span>
+  </div>
+  <div class="ai-input-area">
+    <button id="voiceInputBtn" style="background:none; border:none; font-size:1.2rem;">🎤</button>
+    <input type="text" id="aiInput" placeholder="Ask Daisy anything...">
+    <button id="sendAiBtn">Send</button>
+  </div>
+</div>
+
+<script>
+  // ========== Firebase Config ==========
+  const firebaseConfig = {
+    apiKey: "AIzaSyDummyKeyForDemoOnly",
+    authDomain: "daisyos-demo.firebaseapp.com",
+    projectId: "daisyos-demo",
+  };
+  let auth;
+  try {
+    firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth();
+  } catch(e) { console.warn("Firebase init failed"); }
+
+  // ========== Global State ==========
+  let currentUser = null;
+  let currentScreen = 'feed';
+  let geminiApiKey = localStorage.getItem("geminiApiKey") || "";
+  let customBgImage = localStorage.getItem("customBgImage") || "";
+  let walletBalances = JSON.parse(localStorage.getItem("walletBalances")) || { ETH: 2.4, MATIC: 150, SOL: 8.2 };
+  let userNFTs = JSON.parse(localStorage.getItem("userNFTs")) || [];
+  let userBio = localStorage.getItem("userBio") || "Legacy Systems That Outlive Cycles";
+  let userWalletAddress = localStorage.getItem("userWalletAddress") || `0x${Math.random().toString(36).substring(2, 10)}`;
+  let installedApps = JSON.parse(localStorage.getItem("installedApps")) || ["SAYSO", "DaisySpeed", "DaisyGT"];
+  let huntingLogs = JSON.parse(localStorage.getItem("huntingLogs")) || [];
+  let raceHistory = JSON.parse(localStorage.getItem("raceHistory")) || [];
+  let userVehicles = JSON.parse(localStorage.getItem("userVehicles")) || [];
+  let greetingDone = localStorage.getItem("greetingDone") === "true";
+
+  // ========== Mock Posts Data ==========
+  const posts = [
+    { user: "RacerMike", handle: "@racerMike", time: "12m", app: "DaisyGT", content: "Just clocked 9.82s in the quarter mile with my GT-R! 😍🔥 New personal best. Who wants to challenge me this weekend?", hashtags: "#DaisyGT #QuarterMile #GTR", likes: 47, retweets: 28, comments: 342, shares: 15 },
+    { user: "TechSarah", handle: "@techsarah", time: "1h", app: "DaisyObjects", content: "The DaisyObjects AR overlay is insane! Identified 15 different species on my morning hike. The AI recognition is next level 🔍🔍", hashtags: "#DaisyObjects #AR #Nature", likes: 234, retweets: 89, comments: 56, shares: 23 },
+    { user: "StreetKingJay", handle: "@streetkingjay", time: "2h", app: "DaisyGT", content: "BRACKET TOURNAMENT RESULTS\n\n1st Place: $5,000 prize pool\nTop Speed: 168 mph\nReaction Time: 0.012s\n\nBlockchain escrow paid out instantly. The future of racing is here. 🏆", hashtags: "", likes: 567, retweets: 234, comments: 89, shares: 45 }
+  ];
+
+  // ========== NFT Marketplace Data ==========
+  const nftListings = [
+    { name: "Cyber Stag #042", category: "Hunting", price: "0.8 ETH", image: "🦌", owner: "HunterPro" },
+    { name: "Speed Demon Trophy", category: "Racing", price: "1.2 ETH", image: "🏆", owner: "RacerMike" },
+    { name: "DaisyAI Genesis", category: "AI", price: "2.0 ETH", image: "🤖", owner: "DaisyOS" },
+    { name: "Forensic Badge", category: "Apps", price: "0.35 ETH", image: "🔍", owner: "DetectiveX" }
+  ];
+
+  // ========== Famous Tracks Database ==========
+  const famousTracks = [
+    { name: "Indianapolis Motor Speedway", type: "Road/Drag", location: "Indiana, USA", lat: 39.795, lng: -86.234 },
+    { name: "Daytona International Speedway", type: "Road", location: "Florida, USA", lat: 29.185, lng: -81.069 },
+    { name: "Santa Pod Raceway", type: "Drag", location: "UK", lat: 52.237, lng: -0.676 },
+    { name: "Nürburgring Nordschleife", type: "Road", location: "Germany", lat: 50.334, lng: 6.947 },
+    { name: "Suzuka Circuit", type: "Road", location: "Japan", lat: 34.843, lng: 136.541 }
+  ];
+
+  // ========== STT/TTS Setup ==========
+  let recognition;
+  if ('webkitSpeechRecognition' in window) {
+    recognition = new webkitSpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.lang = 'en-US';
+  }
+  function speak(text) {
+    if ('speechSynthesis' in window) {
+      let utterance = new SpeechSynthesisUtterance(text);
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
+    }
+  }
+
+  // ========== Initial Voice Greeting ==========
+  if (!greetingDone) {
+    setTimeout(() => {
+      speak("Click the flash icon to open a chat with me. I can help you navigate the site without touching a thing. Just tell me the tab or app or what you want and I got you.");
+      localStorage.setItem("greetingDone", "true");
+    }, 1000);
+  }
+
+  // ========== Gemini API Call ==========
+  async function callGemini(prompt) {
+    if (!geminiApiKey || geminiApiKey.trim() === "") return "⚠️ Please add your Gemini API key in settings (gear icon) to enable full AI features.";
+    try {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${geminiApiKey}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      if (!response.ok) {
+        if (response.status === 403 || response.status === 401) return "❌ Invalid API key. Please check your Gemini API key in settings.";
+        return `API error: ${response.status}`;
+      }
+      const data = await response.json();
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || "No response from Gemini.";
+    } catch (err) {
+      return `Network error: ${err.message}`;
+    }
+  }
+
+  // ========== Navigation Handler ==========
+  function handleNavigationCommand(query) {
+    const lower = query.toLowerCase();
+    if (lower.includes("home") || lower.includes("feed")) { currentScreen = 'feed'; render(); speak("Going to feed."); return true; }
+    if (lower.includes("app") || lower.includes("daisyapps") || lower.includes("store")) { currentScreen = 'apps'; render(); speak("Opening DaisyApps store."); return true; }
+    if (lower.includes("daisy") || lower.includes("ai")) { currentScreen = 'daisy'; render(); speak("Opening DaisyAI."); return true; }
+    if (lower.includes("nft") || lower.includes("marketplace")) { currentScreen = 'nft'; render(); speak("Opening NFT marketplace."); return true; }
+    if (lower.includes("profile") || lower.includes("my account")) { currentScreen = 'profile'; render(); speak("Opening your profile."); return true; }
+    if (lower.includes("speed") || lower.includes("daisyspeed")) { window.location.href = "daisyspeed.html"; return true; }
+    if (lower.includes("gt") || lower.includes("racing")) { window.location.href = "daisygt.html"; return true; }
+    if (lower.includes("object") || lower.includes("detect")) { window.location.href = "daisyobjects.html"; return true; }
+    if (lower.includes("sayso") || lower.includes("social")) { window.location.href = "sayso.html"; return true; }
+    if (lower.includes("investigation") || lower.includes("forensic")) { window.location.href = "daisyinvestigation.html"; return true; }
+    return false;
+  }
+
+  // ========== AI Query Processing ==========
+  async function processAIQuery(query) {
+    const messagesDiv = document.getElementById("aiMessages");
+    messagesDiv.innerHTML += `<div><b>You:</b> ${query}</div>`;
+    
+    if (handleNavigationCommand(query)) {
+      messagesDiv.innerHTML += `<div><b>🤖 Daisy AI:</b> Navigating as requested.</div>`;
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      return;
+    }
+    
+    let reply = "";
+    const lower = query.toLowerCase();
+    
+    if (lower.includes("race") || lower.includes("challenge")) {
+      reply = "I can help you with racing! I see you have DaisyGT installed. Would you like me to find nearby racers, check leaderboards, or set up a bracket tournament?";
+    } else if (lower.includes("speed") || lower.includes("track")) {
+      reply = "Open DaisySpeed to start tracking. I can help you with night vision, voice commands, or hunting mode. Say 'start GPS' when you're ready.";
+    } else if (lower.includes("wallet") || lower.includes("eth") || lower.includes("balance")) {
+      reply = `Your wallet balances: ${walletBalances.ETH} ETH, ${walletBalances.MATIC} MATIC, ${walletBalances.SOL} SOL. Total value ~$${((walletBalances.ETH * 3260) + (walletBalances.MATIC * 0.65) + (walletBalances.SOL * 160)).toFixed(2)}. Want to send or receive?`;
+    } else if (lower.includes("entertainment") || lower.includes("game") || lower.includes("joke")) {
+      reply = "🎮 Entertainment mode activated! Here's a joke: Why did the race car driver bring a ladder? To reach the top speed! 🏁 Want another? Say 'tell me a joke' or 'play trivia'.";
+    } else if (lower.includes("contract") || lower.includes("nft contract")) {
+      reply = "I can write NFT contracts for you. Go to the NFT Marketplace tab and click 'Daisy Auto Contract' for an ERC-721 template, or 'Write Your Own Contract' for manual editing.";
+    } else if (lower.includes("help") || lower.includes("what can you do")) {
+      reply = "I can help you: find and challenge racers, track speeds and wildlife, manage your crypto wallet, navigate all Daisy apps, check leaderboards, set up competitions, write NFT contracts, tell jokes, and more! Just tell me what you need.";
+    } else if (geminiApiKey && geminiApiKey.trim() !== "") {
+      reply = await callGemini(query);
+    } else {
+      reply = "I can help with racing, speed tracking, wallet management, NFT contracts, and entertainment. Try saying 'start a race', 'track speed', 'my wallet', 'write NFT contract', or 'entertainment'! For advanced AI, add your Gemini API key in settings.";
+    }
+    
+    messagesDiv.innerHTML += `<div><b>🤖 Daisy AI:</b> ${reply}</div>`;
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    speak(reply);
+  }
+
+  function startVoice() {
+    if (!recognition) { alert("STT not supported"); return; }
+    recognition.start();
+    recognition.onresult = (event) => {
+      const text = event.results[0][0].transcript;
+      document.getElementById("aiInput").value = text;
+      processAIQuery(text);
+    };
+  }
+
+  // ========== Full-Screen Neon Countdown ==========
+  function startNeonCountdown() {
+    const container = document.createElement('div');
+    container.className = 'countdown-fullscreen';
+    container.id = 'neonCountdown';
+    document.body.appendChild(container);
+    let count = 3;
+    container.innerHTML = `<div style="font-size:8rem;">${count}</div><div style="font-size:1rem;">GET READY</div>`;
+    const interval = setInterval(() => {
+      count--;
+      if (count >= 1) {
+        container.innerHTML = `<div style="font-size:8rem;">${count}</div><div style="font-size:1rem;">GET READY</div>`;
+        try { new Audio('data:audio/wav;base64,U3RlYWx0aCBzb3VuZA==').play(); } catch(e) {}
+      } else if (count === 0) {
+        container.innerHTML = `<div style="font-size:8rem;">GO!</div><div style="font-size:1rem;">🚦 GREEN LIGHT 🚦</div>`;
+        speak("GO GO GO!");
+        setTimeout(() => container.remove(), 1500);
+        clearInterval(interval);
+      }
+    }, 1000);
+  }
+
+  // ========== Real Track Search ==========
+  async function searchNearbyTracks(location) {
+    try {
+      const response = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(location)}+race+track&format=json&limit=5`);
+      const data = await response.json();
+      if (data.length === 0) return "No tracks found near that location.";
+      return data.map(t => t.display_name.substring(0, 60)).join('\n');
+    } catch(e) {
+      return "Search error. Try again.";
+    }
+  }
+
+  // ========== Hunting Log Function ==========
+  function addHuntingLog(scat, track, marking, location) {
+    huntingLogs.push({ scat, track, marking, location, date: new Date() });
+    localStorage.setItem("huntingLogs", JSON.stringify(huntingLogs));
+    if (huntingLogs.length === 1) {
+      userNFTs.push({ name: "Beginner Hunter Badge", value: "0.05 ETH" });
+      localStorage.setItem("userNFTs", JSON.stringify(userNFTs));
+      alert("🏅 You earned a Beginner Hunter NFT!");
+    } else {
+      walletBalances.ETH += 0.01;
+      localStorage.setItem("walletBalances", JSON.stringify(walletBalances));
+      alert("Hunt logged! +0.01 ETH reward.");
+    }
+  }
+
+  // ========== Admin Detection ==========
+  function isAdmin() {
+    if (!currentUser) return false;
+    const email = (currentUser.email || "").toLowerCase();
+    return email === "owensonicinfinity@gmail.com";
+  }
+
+  // ========== UI Rendering ==========
+  function render() {
+    const container = document.getElementById('screenContent');
+    if (currentScreen === 'feed') renderFeed(container);
+    else if (currentScreen === 'apps') renderApps(container);
+    else if (currentScreen === 'daisy') renderDaisy(container);
+    else if (currentScreen === 'nft') renderNFTMarket(container);
+    else if (currentScreen === 'profile') renderProfile(container);
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      if(btn.dataset.nav === currentScreen) btn.classList.add('active');
+      else btn.classList.remove('active');
+    });
+    updateUserWidget();
+  }
+
+  function renderFeed(container) {
+    container.innerHTML = `
+      <div class="disclaimer">⚠️ DISCLAIMER: DaisyOS apps provide tools for tracking, racing, and object detection. You are solely responsible for your actions. No liability for misuse.</div>
+      <div class="nft-banner">🚀 DaisyOS: 5 apps, NFT marketplace, AI assistant. Real telemetry. No simulations. 2% escrow fee.</div>
+      <div class="card">
+        <h3>What's happening in DaisyOS?</h3>
+        ${posts.map(post => `
+          <div class="post">
+            <div class="post-header">
+              <div class="post-avatar" style="background:var(--neon);"></div>
+              <div><b>${post.user}</b> <span style="font-size:0.7rem;">${post.handle} · ${post.time}</span><br><span class="badge" style="font-size:0.6rem;">${post.app}</span></div>
+            </div>
+            <p style="white-space:pre-line;">${post.content}</p>
+            <p style="color:var(--neon); font-size:0.7rem;">${post.hashtags}</p>
+            <div class="post-stats">
+              <span>❤️ ${post.likes}</span>
+              <span>🔄 ${post.retweets}</span>
+              <span>💬 ${post.comments}</span>
+              <span>📤 ${post.shares}</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderApps(container) {
+    const allApps = [
+      { name: "SAYSO", desc: "Your Voice. Your World.", rating: 4.9, downloads: "50K+", price: "Free", features: "Posts, Stories, Live Streams, NFT Marketplace" },
+      { name: "DaisySpeed", desc: "Track Any Speed. Anywhere.", rating: 4.8, downloads: "25K+", price: "Free / Pro $4.99", features: "Universal Speed Tracking, AI Object ID, Night Vision, Hunters Edition" },
+      { name: "DaisyGT", desc: "Born to Race.", rating: 4.9, downloads: "30K+", price: "Free / Pro $6.99", features: "Quarter-Mile, G-Force, Bracket Tournaments, Blockchain Betting" },
+      { name: "DaisyObjects", desc: "See Everything. Know Everything.", rating: 4.7, downloads: "15K+", price: "Free / Pro $4.99", features: "AR Detection, Wildlife ID, Hunting Guide, Forensic Mode" },
+      { name: "DaisyInvestigation", desc: "Precision Justice.", rating: 5.0, downloads: "1K+", price: "$9,999/yr", features: "AI Investigation Director, Chain of Custody, Thermal Imaging" }
+    ];
+    container.innerHTML = `
+      <div class="disclaimer">⚠️ DISCLAIMER: DaisyOS apps provide tools for tracking, racing, and object detection. You are solely responsible for your actions. No liability for misuse.</div>
+      <div class="nft-banner">📱 Browse and install all DaisyOS apps. Cross-app features unlock when multiple apps are installed.</div>
+      <div class="apps-grid">
+        ${allApps.map(app => `
+          <div class="app-card">
+            <div class="app-info">
+              <h4>${app.name}</h4>
+              <p>${app.desc}</p>
+              <div class="rating">⭐ ${app.rating}  ${app.downloads}</div>
+              <div class="price">${app.price}</div>
+            </div>
+            <div>
+              <button class="app-action" data-app="${app.name}">${installedApps.includes(app.name) ? 'Open' : 'Install'}</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    document.querySelectorAll('.app-action').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const appName = e.target.dataset.app;
+        const filename = appName === 'SAYSO' ? 'sayso.html' : 
+                        appName === 'DaisySpeed' ? 'daisyspeed.html' :
+                        appName === 'DaisyGT' ? 'daisygt.html' :
+                        appName === 'DaisyObjects' ? 'daisyobjects.html' :
+                        'daisyinvestigation.html';
+        window.location.href = filename;
+      });
+    });
+  }
+
+  function renderDaisy(container) {
+    container.innerHTML = `
+      <div class="card" style="text-align:center;">
+        <h3>🤖 Daisy AI</h3>
+        <p>Always online</p>
+        <div class="badge-row" style="justify-content:center;">
+          <span class="user-badge">🏁 Racing</span>
+          <span class="user-badge">📊 Speed</span>
+          <span class="user-badge">💰 Wallet</span>
+          <span class="user-badge">📝 NFT Contracts</span>
+        </div>
+        <div style="background:#0f172a; border-radius:20px; padding:16px; margin:16px 0;">
+          <p>I'm Daisy, your AI assistant for the entire DaisyOS ecosystem! I can help you:</p>
+          <ul style="text-align:left; margin-top:12px;">
+            <li>Find and challenge racers</li>
+            <li>Track speeds and wildlife</li>
+            <li>Manage your crypto wallet</li>
+            <li>Write NFT smart contracts</li>
+            <li>Navigate all Daisy apps</li>
+            <li>Check leaderboards</li>
+            <li>Set up competitions</li>
+          </ul>
+        </div>
+        <button id="openAIChatBtn" class="btn">💬 Open Daisy Chat</button>
+        <button id="neonCountdownBtn" class="btn">🚦 Traffic Light Tree (Neon Countdown)</button>
+        <button id="findTracksBtn" class="btn">🗺️ Find Nearby Tracks</button>
+      </div>
+    `;
+    document.getElementById("openAIChatBtn")?.addEventListener("click", () => {
+      document.getElementById("aiModal").style.display = "flex";
+    });
+    document.getElementById("neonCountdownBtn")?.addEventListener("click", startNeonCountdown);
+    document.getElementById("findTracksBtn")?.addEventListener("click", async () => {
+      const location = prompt("Enter your city or ZIP code:");
+      if (location) {
+        const result = await searchNearbyTracks(location);
+        alert("Nearby tracks:\n" + result);
+      }
+    });
+  }
+
+  function renderNFTMarket(container) {
+    container.innerHTML = `
+      <div class="nft-banner">🎨 NFT Marketplace – Buy/Sell with wallet. 2% escrow fee. DaisyAI writes contracts.</div>
+      <div class="card">
+        <h3>Categories</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="categoryBtn" data-cat="all">All</button>
+          <button class="categoryBtn" data-cat="Hunting">Hunting</button>
+          <button class="categoryBtn" data-cat="Racing">Racing</button>
+          <button class="categoryBtn" data-cat="AI">AI</button>
+          <button class="categoryBtn" data-cat="Apps">Apps</button>
+        </div>
+        <div style="margin: 16px 0; display: flex; gap: 12px; flex-wrap: wrap;">
+          <button id="daisyAutoContractBtn">🤖 Daisy Auto Contract</button>
+          <button id="manualContractBtn">✍️ Write Your Own Contract</button>
+        </div>
+        <div id="contractOutput" class="profile-wallet" style="display:none; margin-top:12px; background:#0f172a; padding:12px; border-radius:16px;"></div>
+        <div id="nftGrid" style="margin-top:20px;">
+          ${nftListings.map(nft => `
+            <div class="app-card" data-cat="${nft.category}" style="margin-bottom:8px;">
+              <div><div style="font-size:2rem;">${nft.image}</div><div><h4>${nft.name}</h4><p>${nft.price}</p><p style="font-size:0.6rem;">Owner: ${nft.owner}</p></div></div>
+              <button class="buyNftBtn">Buy with Escrow</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    document.querySelectorAll(".categoryBtn").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        const cat = e.target.dataset.cat;
+        document.querySelectorAll("#nftGrid .app-card").forEach(card => {
+          if (cat === "all" || card.dataset.cat === cat) card.style.display = "flex";
+          else card.style.display = "none";
+        });
+      });
+    });
+    document.querySelectorAll(".buyNftBtn").forEach(btn => {
+      btn.addEventListener("click", () => alert("NFT purchase with escrow: 2% fee, funds held until delivery."));
+    });
+    document.getElementById("daisyAutoContractBtn")?.addEventListener("click", () => {
+      const contract = `// SPDX-License-Identifier: MIT\npragma solidity ^0.8.0;\nimport "@openzeppelin/contracts/token/ERC721/ERC721.sol";\ncontract DaisyOS_NFT is ERC721 {\n    constructor() ERC721("DaisyOS NFT", "DOSNFT") {}\n    function mint(address to, uint256 tokenId) public { _mint(to, tokenId); }\n}`;
+      document.getElementById("contractOutput").style.display = "block";
+      document.getElementById("contractOutput").innerHTML = `<strong>🤖 DaisyAI Generated Contract:</strong><br><pre style="font-size:10px; overflow-x:auto;">${contract}</pre><button onclick="navigator.clipboard.writeText(\`${contract.replace(/`/g, '\\`')}\`); alert('Contract copied!');">📋 Copy Contract</button>`;
+    });
+    document.getElementById("manualContractBtn")?.addEventListener("click", () => {
+      document.getElementById("contractOutput").style.display = "block";
+      document.getElementById("contractOutput").innerHTML = `<textarea id="manualContract" rows="8" style="width:100%; background:#0f172a; color:white; padding:8px; border-radius:16px;">// Write your ERC-721/ERC-1155 contract here</textarea><button id="saveManualContract" style="margin-top:8px;">Save Contract</button>`;
+      document.getElementById("saveManualContract")?.addEventListener("click", () => {
+        alert("Contract saved to your profile. You can deploy later.");
+      });
+    });
+  }
+
+  function renderProfile(container) {
+    const userName = currentUser?.displayName || "Douglas Owens Jr.";
+    const userHandle = currentUser?.email?.split('@')[0] || "owensonic";
+    const avatarUrl = currentUser?.photoURL || "https://via.placeholder.com/80";
+    const nftsHtml = userNFTs.map(n => `<div>${n.name} – ${n.value || "0.1 ETH"}</div>`).join('');
+    
+    container.innerHTML = `
+      <div class="card">
+        <div class="profile-header">
+          <img src="${avatarUrl}" class="avatar">
+          <div>
+            <h3>${userName}</h3>
+            <p style="opacity:0.7;">@${userHandle}</p>
+            <p style="font-size:0.8rem;">${userBio}<br>Cleveland, Ohio</p>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="user-badge">✔ Creator</span>
+          <span class="user-badge">✔ Verified</span>
+          <span class="user-badge">★ OG</span>
+          <span class="user-badge">🔒 Blockchain Pioneer</span>
+          <span class="user-badge">📈 Speed Demon</span>
+          <span class="user-badge">🔴 Race Champion</span>
+        </div>
+        <div class="profile-stats">
+          <div class="stat"><div class="stat-number">12.8K</div><div>Followers</div></div>
+          <div class="stat"><div class="stat-number">342</div><div>Following</div></div>
+          <div class="stat"><div class="stat-number">156</div><div>Posts</div></div>
+        </div>
+        <div style="display:flex; gap:12px; margin:16px 0;">
+          <button id="editProfileBtn">Edit Profile</button>
+          <button id="shareProfileBtn">Share Profile</button>
+        </div>
+        <div class="profile-stats">
+          <div class="stat"><div class="stat-number">168 mph</div><div>Top Speed</div></div>
+          <div class="stat"><div class="stat-number">47</div><div>Races Won</div></div>
+          <div class="stat"><div class="stat-number">234</div><div>Wildlife</div></div>
+          <div class="stat"><div class="stat-number">${userNFTs.length}</div><div>NFTs Owned</div></div>
+        </div>
+        <div class="wallet-balances">
+          <div class="balance-item">ETH<br><span style="color:var(--neon);">${walletBalances.ETH} ETH</span><br><span style="font-size:0.6rem;">$${(walletBalances.ETH * 3260).toFixed(0)}</span></div>
+          <div class="balance-item">MATIC<br><span style="color:var(--neon);">${walletBalances.MATIC} MATIC</span><br><span style="font-size:0.6rem;">$${(walletBalances.MATIC * 0.65).toFixed(2)}</span></div>
+          <div class="balance-item">SOL<br><span style="color:var(--neon);">${walletBalances.SOL} SOL</span><br><span style="font-size:0.6rem;">$${(walletBalances.SOL * 160).toFixed(0)}</span></div>
+        </div>
+        <div style="margin-top:16px;">
+          <h4>Installed Apps</h4>
+          <div class="badge-row">${installedApps.map(app => `<span class="user-badge">${app}</span>`).join('')}</div>
+        </div>
+        <div class="card" style="margin-top:12px;">
+          <h4>🎨 My NFTs</h4>
+          ${nftsHtml || "No NFTs yet. Buy from marketplace or earn by racing/hunting."}
+          <button id="mintDemoNft" style="margin-top:8px;">✨ Mint Demo NFT (Free)</button>
+        </div>
+        <div class="disclaimer">⚠️ No liability for misuse. Race responsibly.</div>
+      </div>
+    `;
+    
+    document.getElementById("editProfileBtn")?.addEventListener("click", () => {
+      const newBio = prompt("Edit your bio:", userBio);
+      if (newBio) {
+        userBio = newBio;
+        localStorage.setItem("userBio", userBio);
+        renderProfile(container);
+      }
+    });
+    document.getElementById("shareProfileBtn")?.addEventListener("click", () => {
+      alert("Profile link copied!");
+      navigator.clipboard.writeText(window.location.href + "?user=" + userHandle);
+    });
+    document.getElementById("mintDemoNft")?.addEventListener("click", () => {
+      userNFTs.push({ name: `Demo NFT ${Date.now()}`, value: "0.05 ETH" });
+      localStorage.setItem("userNFTs", JSON.stringify(userNFTs));
+      renderProfile(container);
+    });
+  }
+
+  // ========== User Authentication ==========
+  function updateUserWidget() {
+    const widget = document.getElementById('userWidget');
+    if (currentUser) {
+      widget.innerHTML = `<img src="${currentUser.photoURL || 'https://via.placeholder.com/32'}" style="width:32px; height:32px; border-radius:50%;"> <button id="logoutBtn" class="icon-btn" style="font-size:0.8rem;">🚪</button>`;
+      document.getElementById('logoutBtn')?.addEventListener('click', () => {
+        if(auth) auth.signOut();
+        currentUser = null;
+        localStorage.removeItem('daisyUser');
+        render();
+      });
+    } else {
+      widget.innerHTML = `<div id="googleLoginBtn" style="min-width:100px;"></div>`;
+      if (typeof google !== 'undefined') {
+        google.accounts.id.initialize({
+          client_id: "1082380943307-6sfd4ue2vsqgj3m7qfvfb7sb34m3f8fs.apps.googleusercontent.com",
+          callback: (response) => {
+            const payload = JSON.parse(atob(response.credential.split('.')[1]));
+            currentUser = { displayName: payload.name, email: payload.email, photoURL: payload.picture };
+            localStorage.setItem('daisyUser', JSON.stringify(currentUser));
+            render();
+          }
+        });
+        google.accounts.id.renderButton(document.getElementById("googleLoginBtn"), { theme: "outline", size: "small" });
+      } else if (auth) {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        document.getElementById("googleLoginBtn").innerHTML = `<button id="firebaseGoogleBtn">🔑 Sign in with Google</button>`;
+        document.getElementById("firebaseGoogleBtn")?.addEventListener('click', () => {
+          auth.signInWithPopup(provider).then(result => {
+            currentUser = result.user;
+            localStorage.setItem('daisyUser', JSON.stringify({ displayName: currentUser.displayName, email: currentUser.email, photoURL: currentUser.photoURL }));
+            render();
+          });
+        });
+      }
+    }
+  }
+
+  // ========== Settings Modal ==========
+  function openSettings() {
+    const modalHtml = `
+      <div id="settingsModal" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); backdrop-filter:blur(8px); z-index:1000; display:flex; justify-content:center; align-items:center;">
+        <div style="background:#1e293b; border-radius:32px; max-width:400px; width:90%; padding:24px; border:2px solid var(--neon);">
+          <h3>⚙️ Settings</h3>
+          <div><label>Neon Color</label><input type="color" id="neonColorPicker" value="${localStorage.getItem('neonColor') || '#00f5c0'}" style="width:100%; margin:8px 0;"></div>
+          ${isAdmin() ? `
+            <div><label>Gemini API Key</label><input type="password" id="geminiApiKeyInput" value="${geminiApiKey}" style="width:100%; margin:8px 0;"></div>
+            <button id="testGeminiBtn" style="margin-top:8px;">Test Key</button>
+            <div id="testResult" style="margin-top:8px; font-size:0.8rem;"></div>
+          ` : ''}
+          <button id="saveSettingsBtn" style="margin-top:16px;">Save</button>
+          <button id="closeSettingsBtn" style="margin-left:8px;">Close</button>
+        </div>
+      </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    document.getElementById('neonColorPicker')?.addEventListener('change', (e) => {
+      localStorage.setItem('neonColor', e.target.value);
+      document.documentElement.style.setProperty('--neon', e.target.value);
+    });
+    
+    if (isAdmin()) {
+      document.getElementById('testGeminiBtn')?.addEventListener('click', async () => {
+        const testKey = document.getElementById('geminiApiKeyInput').value;
+        const result = await callGeminiWithKey("Say 'OK' if this works.", testKey);
+        document.getElementById('testResult').innerText = result ? "✅ Key works!" : "❌ Key invalid.";
+      });
+    }
+    
+    document.getElementById('saveSettingsBtn')?.addEventListener('click', () => {
+      if (isAdmin()) {
+        geminiApiKey = document.getElementById('geminiApiKeyInput').value;
+        localStorage.setItem('geminiApiKey', geminiApiKey);
+      }
+      alert("Settings saved.");
+      document.getElementById('settingsModal').remove();
+    });
+    document.getElementById('closeSettingsBtn')?.addEventListener('click', () => {
+      document.getElementById('settingsModal').remove();
+    });
+  }
+  
+  async function callGeminiWithKey(prompt, key) {
+    if (!key) return false;
+    try {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${key}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      return response.ok;
+    } catch(e) { return false; }
+  }
+
+  // ========== Event Listeners ==========
+  document.addEventListener('DOMContentLoaded', () => {
+    const savedNeon = localStorage.getItem('neonColor');
+    if (savedNeon) document.documentElement.style.setProperty('--neon', savedNeon);
+    const storedUser = localStorage.getItem('daisyUser');
+    if (storedUser) currentUser = JSON.parse(storedUser);
+    render();
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentScreen = btn.dataset.nav;
+        render();
+      });
+    });
+    document.getElementById('settingsBtn')?.addEventListener('click', openSettings);
+    document.getElementById('voiceInputBtn')?.addEventListener('click', startVoice);
+    document.getElementById('sendAiBtn')?.addEventListener('click', () => {
+      const input = document.getElementById('aiInput');
+      if (input.value.trim()) processAIQuery(input.value);
+      input.value = "";
+    });
+    document.querySelectorAll('.suggestion-chip').forEach(chip => {
+      chip.addEventListener('click', (e) => {
+        processAIQuery(e.target.dataset.action || e.target.innerText);
+      });
+    });
+    const aiModal = document.getElementById('aiModal');
+    document.getElementById('floatingAiBtn')?.addEventListener('click', () => {
+      aiModal.style.display = aiModal.style.display === 'flex' ? 'none' : 'flex';
+    });
+    document.getElementById('closeAiModal')?.addEventListener('click', () => aiModal.style.display = 'none');
+  });
+</script>
+</body>
+  </html>
